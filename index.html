@@ -1152,6 +1152,73 @@
 
     .btn-danger:hover { background: var(--rose-hover); }
 
+    /* 雲端同步狀態點與 Modal 細節 */
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .sync-dot.synced { background: var(--emerald); }
+    .sync-dot.syncing { background: var(--blue); animation: pulseDot 1s ease-in-out infinite; }
+    .sync-dot.pending { background: var(--amber); }
+    .sync-dot.error { background: var(--rose); }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .sync-status-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sync-url-details {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+    }
+
+    .sync-url-details summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sync-url-details[open] summary {
+      margin-bottom: 10px;
+    }
+
+    .input-toggle-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
     /* ==========================================
        RWD 斷點：平板 (>= 640px)
        ========================================== */
@@ -1283,6 +1350,13 @@
         </div>
 
         <div class="header-tools">
+          <button id="btnSyncModal" type="button" class="tool-btn" title="跨裝置雲端同步">
+            <span id="syncDot" class="sync-dot"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+            <span id="syncBtnText" class="tool-btn-label">雲端同步</span>
+          </button>
           <button id="btnBackupModal" type="button" class="tool-btn" title="備份與還原">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -1701,6 +1775,80 @@
     </div>
   </div>
 
+  <!-- 雲端同步 Modal (Google 試算表 + 專屬通行碼) -->
+  <div id="syncModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <h3 class="modal-title" style="margin:0;">跨裝置雲端同步</h3>
+        <button id="btnCloseSync" type="button" class="icon-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sync-status-card">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span id="syncModalDot" class="sync-dot"></span>
+          <div style="min-width:0;">
+            <div id="syncStatusText" style="font-size:13px;font-weight:700;">尚未連線（僅儲存在本機）</div>
+            <div id="syncLastTimeText" style="font-size:11px;color:var(--text-muted);margin-top:2px;">輸入專屬通行碼即可跨電腦／手機同步</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack" style="gap:12px;">
+        <div>
+          <label for="inputSyncToken" class="field-label">
+            <span>專屬通行碼</span>
+            <span class="field-hint">不需登入 Google 帳號</span>
+          </label>
+          <div class="input-wrap">
+            <input id="inputSyncToken" type="password" autocomplete="off" placeholder="輸入你的專屬通行碼" class="input-base" style="padding-right:56px;" />
+            <button id="btnToggleTokenVis" type="button" class="input-toggle-btn">顯示</button>
+          </div>
+        </div>
+
+        <details id="syncUrlDetails" class="sync-url-details">
+          <summary>進階：同步伺服器網址（Apps Script）</summary>
+          <input id="inputSyncUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" class="input-base" style="font-size:13px;font-weight:500;" />
+        </details>
+
+        <!-- 未連線時顯示 -->
+        <div id="syncDisconnectedActions">
+          <button id="btnSyncConnect" type="button" class="btn-primary" style="min-height:44px;font-size:14px;">連線並同步</button>
+        </div>
+
+        <!-- 已連線時顯示 -->
+        <div id="syncConnectedActions" class="hidden stack" style="gap:8px;">
+          <div class="modal-actions">
+            <button id="btnSyncNow" type="button" class="btn-primary" style="min-height:44px;font-size:14px;">立即同步</button>
+            <button id="btnSyncDisconnect" type="button" class="btn-secondary">中斷連線</button>
+          </div>
+          <button id="btnSyncLogoutWipe" type="button" class="btn-danger-ghost" style="width:100%;padding:9px;text-align:center;">
+            登出並清除此電腦紀錄（公用電腦離開時用）
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 同步衝突選擇 Modal -->
+  <div id="conflictModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <h3 class="modal-title">偵測到其他裝置已更新</h3>
+      <p id="conflictMessage" class="modal-desc">
+        雲端已有其他裝置較新的紀錄，請選擇要保留哪一份資料：
+      </p>
+      <div class="stack" style="gap:10px;">
+        <button id="btnConflictUseCloud" type="button" class="btn-primary" style="min-height:44px;font-size:14px;">使用雲端最新資料（推薦）</button>
+        <button id="btnConflictForcePush" type="button" class="btn-secondary">以這台裝置的資料覆蓋雲端</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 核心應用程式邏輯 -->
   <script>
     (function () {
@@ -1709,11 +1857,15 @@
       // ==========================================
       // 1. 常數與預設資料定義
       // ==========================================
+      // ★ 部署好 Google Apps Script 網頁應用程式後，可把 /exec 網址貼到這裡，朋友就只需要輸入通行碼
+      const DEFAULT_SYNC_API_URL = '';
+
       const STORAGE_KEYS = {
         PROFILE: 'calTracker_profile_v1',
         LOGS: 'calTracker_logs_v1',
         QUICK_FOODS: 'calTracker_quickFoods_v1',
         THEME: 'calTracker_theme_v1',
+        SYNC: 'calTracker_sync_v1',
       };
 
       const DEFAULT_PROFILE = {
@@ -1762,9 +1914,23 @@
         sortBy: 'count',
         searchQuery: '',
         mobileTab: 'food',
+        sync: {
+          url: DEFAULT_SYNC_API_URL,
+          token: '',
+          syncedAt: 0,
+        },
       };
 
       let confirmCallback = null;
+      let isApplyingCloudData = false;
+      const syncRuntime = {
+        status: 'offline', // 'offline' | 'synced' | 'syncing' | 'pending' | 'error'
+        timer: null,
+        inFlight: false,
+        pendingPush: false,
+        conflictData: null,
+        lastPullCheck: 0,
+      };
 
       // ==========================================
       // 3. 工具函式
@@ -1842,6 +2008,26 @@
         document.getElementById('backupModal').classList.add('hidden');
       }
 
+      function closeSyncModal() {
+        document.getElementById('syncModal').classList.add('hidden');
+      }
+
+      function closeConflictModal() {
+        document.getElementById('conflictModal').classList.add('hidden');
+        syncRuntime.conflictData = null;
+      }
+
+      function formatDateTime(ts) {
+        if (!ts) return '尚未同步';
+        const dt = new Date(ts);
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        const hh = String(dt.getHours()).padStart(2, '0');
+        const mm = String(dt.getMinutes()).padStart(2, '0');
+        const ss = String(dt.getSeconds()).padStart(2, '0');
+        return `${m}/${d} ${hh}:${mm}:${ss}`;
+      }
+
       function updateThemeIcons() {
         const isDark = document.documentElement.classList.contains('dark');
         document.getElementById('iconSun').classList.toggle('hidden', !isDark);
@@ -1886,7 +2072,19 @@
             state.quickFoods = JSON.parse(savedQuick);
           } else {
             state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
-            saveQuickFoods();
+            saveQuickFoods(true);
+          }
+
+          const savedSync = localStorage.getItem(STORAGE_KEYS.SYNC);
+          if (savedSync) {
+            const parsed = JSON.parse(savedSync);
+            state.sync = {
+              url: parsed.url || DEFAULT_SYNC_API_URL,
+              token: parsed.token || '',
+              syncedAt: Number(parsed.syncedAt) || 0,
+            };
+          } else {
+            state.sync.url = DEFAULT_SYNC_API_URL;
           }
 
           const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
@@ -1902,16 +2100,282 @@
         }
       }
 
-      function saveProfile() {
+      function saveSyncConfig() {
+        try { localStorage.setItem(STORAGE_KEYS.SYNC, JSON.stringify(state.sync)); } catch (e) {}
+      }
+
+      function saveProfile(skipCloud = false) {
         try { localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile)); } catch (e) {}
+        if (!skipCloud && !isApplyingCloudData) scheduleCloudPush();
       }
 
-      function saveLogs() {
+      function saveLogs(skipCloud = false) {
         try { localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs)); } catch (e) {}
+        if (!skipCloud && !isApplyingCloudData) scheduleCloudPush();
       }
 
-      function saveQuickFoods() {
+      function saveQuickFoods(skipCloud = false) {
         try { localStorage.setItem(STORAGE_KEYS.QUICK_FOODS, JSON.stringify(state.quickFoods)); } catch (e) {}
+        if (!skipCloud && !isApplyingCloudData) scheduleCloudPush();
+      }
+
+      // ==========================================
+      // 5.5 雲端同步引擎 (Google Apps Script)
+      // ==========================================
+      function getEffectiveSyncUrl() {
+        return (state.sync.url || DEFAULT_SYNC_API_URL || '').trim();
+      }
+
+      function isSyncConfigured() {
+        return Boolean(getEffectiveSyncUrl() && (state.sync.token || '').trim());
+      }
+
+      function setSyncStatus(status, customMsg) {
+        syncRuntime.status = status;
+        const dot = document.getElementById('syncDot');
+        const modalDot = document.getElementById('syncModalDot');
+        const btnText = document.getElementById('syncBtnText');
+        const statusText = document.getElementById('syncStatusText');
+        const lastTimeText = document.getElementById('syncLastTimeText');
+
+        const dotClass = status === 'offline' ? 'sync-dot' : `sync-dot ${status}`;
+        dot.className = dotClass;
+        modalDot.className = dotClass;
+
+        const configured = isSyncConfigured();
+        document.getElementById('syncDisconnectedActions').classList.toggle('hidden', configured);
+        document.getElementById('syncConnectedActions').classList.toggle('hidden', !configured);
+
+        if (!configured) {
+          btnText.textContent = '雲端同步';
+          statusText.textContent = '尚未連線（僅儲存在本機）';
+          lastTimeText.textContent = '輸入專屬通行碼即可跨電腦／手機同步';
+          return;
+        }
+
+        if (status === 'syncing') {
+          btnText.textContent = '同步中...';
+          statusText.textContent = customMsg || '正在與雲端同步...';
+        } else if (status === 'pending') {
+          btnText.textContent = '待上傳';
+          statusText.textContent = '有本機變更，即將自動上傳...';
+        } else if (status === 'error') {
+          btnText.textContent = '同步異常';
+          statusText.textContent = customMsg || '同步失敗，請檢查網路或通行碼';
+        } else {
+          btnText.textContent = '已同步';
+          statusText.textContent = '雲端同步已連線';
+        }
+        lastTimeText.textContent = `最後同步：${formatDateTime(state.sync.syncedAt)}`;
+      }
+
+      function renderSyncModalInputs() {
+        const tokenInput = document.getElementById('inputSyncToken');
+        const urlInput = document.getElementById('inputSyncUrl');
+        const detailsEl = document.getElementById('syncUrlDetails');
+
+        tokenInput.value = state.sync.token || '';
+        urlInput.value = getEffectiveSyncUrl();
+        // 若尚未預設伺服器網址，自動展開讓使用者貼上
+        if (!getEffectiveSyncUrl()) {
+          detailsEl.open = true;
+        } else {
+          detailsEl.open = false;
+        }
+        setSyncStatus(syncRuntime.status);
+      }
+
+      async function callSyncApi(payload) {
+        const url = getEffectiveSyncUrl();
+        if (!url) throw new Error('尚未填入同步伺服器網址');
+
+        const res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          throw new Error('伺服器回應格式異常，請確認 Apps Script 部署權限為「所有人」');
+        }
+        return data;
+      }
+
+      function applyCloudData(data, updatedAt) {
+        isApplyingCloudData = true;
+        try {
+          if (data && data.profile) {
+            state.profile = { ...DEFAULT_PROFILE, ...data.profile };
+          }
+          if (data && data.logs && typeof data.logs === 'object') {
+            state.logs = data.logs;
+          }
+          if (data && Array.isArray(data.quickFoods)) {
+            state.quickFoods = data.quickFoods;
+          }
+          saveProfile(true);
+          saveLogs(true);
+          saveQuickFoods(true);
+
+          state.sync.syncedAt = Number(updatedAt) || Date.now();
+          saveSyncConfig();
+          renderAll();
+        } finally {
+          isApplyingCloudData = false;
+        }
+      }
+
+      function scheduleCloudPush() {
+        if (!isSyncConfigured()) return;
+        syncRuntime.pendingPush = true;
+        setSyncStatus('pending');
+        if (syncRuntime.timer) clearTimeout(syncRuntime.timer);
+        syncRuntime.timer = setTimeout(() => {
+          syncPush(false);
+        }, 1500);
+      }
+
+      async function syncPull({ silent = false } = {}) {
+        if (!isSyncConfigured() || syncRuntime.inFlight) return;
+        syncRuntime.inFlight = true;
+        syncRuntime.lastPullCheck = Date.now();
+        setSyncStatus('syncing', '正在檢查雲端最新資料...');
+
+        try {
+          const res = await callSyncApi({
+            action: 'pull',
+            token: state.sync.token,
+          });
+
+          if (!res.ok) {
+            setSyncStatus('error', res.error || '拉取失敗');
+            if (!silent) showToast(res.error || '同步失敗', 'error');
+            return;
+          }
+
+          if (res.hasData && res.updatedAt > (state.sync.syncedAt || 0)) {
+            applyCloudData(res.data, res.updatedAt);
+            setSyncStatus('synced');
+            showToast('已從雲端同步最新資料');
+          } else if (!res.hasData) {
+            syncRuntime.inFlight = false;
+            await syncPush(true);
+            return;
+          } else {
+            setSyncStatus('synced');
+            if (!silent) showToast('目前已是最新資料');
+          }
+        } catch (err) {
+          console.error('syncPull error:', err);
+          setSyncStatus('error', err.message);
+          if (!silent) showToast(err.message || '雲端連線失敗', 'error');
+        } finally {
+          syncRuntime.inFlight = false;
+        }
+      }
+
+      async function syncPush(force = false) {
+        if (!isSyncConfigured()) return;
+        if (syncRuntime.inFlight) {
+          syncRuntime.pendingPush = true;
+          return;
+        }
+        syncRuntime.inFlight = true;
+        syncRuntime.pendingPush = false;
+        setSyncStatus('syncing', '正在上傳至雲端...');
+
+        try {
+          const res = await callSyncApi({
+            action: 'push',
+            token: state.sync.token,
+            force,
+            expectedUpdatedAt: state.sync.syncedAt || 0,
+            data: {
+              profile: state.profile,
+              logs: state.logs,
+              quickFoods: state.quickFoods,
+            },
+          });
+
+          if (res.conflict) {
+            syncRuntime.conflictData = { updatedAt: res.updatedAt, data: res.data };
+            setSyncStatus('error', '雲端已有其他裝置更新');
+            document.getElementById('conflictMessage').textContent =
+              `雲端資料於 ${formatDateTime(res.updatedAt)} 被其他裝置更新過，請選擇要保留哪一份：`;
+            document.getElementById('conflictModal').classList.remove('hidden');
+            return;
+          }
+
+          if (!res.ok) {
+            setSyncStatus('error', res.error || '上傳失敗');
+            showToast(res.error || '上傳失敗', 'error');
+            return;
+          }
+
+          state.sync.syncedAt = Number(res.updatedAt) || Date.now();
+          saveSyncConfig();
+          setSyncStatus('synced');
+        } catch (err) {
+          console.error('syncPush error:', err);
+          syncRuntime.pendingPush = true;
+          setSyncStatus('error', err.message);
+        } finally {
+          syncRuntime.inFlight = false;
+          if (syncRuntime.pendingPush && !syncRuntime.conflictData) {
+            scheduleCloudPush();
+          }
+        }
+      }
+
+      async function connectCloudSync(url, token) {
+        const cleanUrl = (url || '').trim();
+        const cleanToken = (token || '').trim();
+        if (!cleanUrl) {
+          showToast('請展開進階設定並貼上 Apps Script 網址', 'error');
+          document.getElementById('syncUrlDetails').open = true;
+          return;
+        }
+        if (!cleanToken) {
+          showToast('請輸入專屬通行碼', 'error');
+          return;
+        }
+
+        const prevSync = { ...state.sync };
+        state.sync.url = cleanUrl;
+        state.sync.token = cleanToken;
+        state.sync.syncedAt = 0; // 新連線一律優先拉取雲端，避免空本機蓋掉雲端
+
+        setSyncStatus('syncing', '正在驗證通行碼並連線...');
+        try {
+          const res = await callSyncApi({ action: 'pull', token: cleanToken });
+          if (!res.ok) {
+            state.sync = prevSync;
+            setSyncStatus(isSyncConfigured() ? 'synced' : 'offline');
+            showToast(res.error || '通行碼錯誤', 'error');
+            return;
+          }
+
+          saveSyncConfig();
+          if (res.hasData) {
+            applyCloudData(res.data, res.updatedAt);
+            setSyncStatus('synced');
+            closeSyncModal();
+            showToast('連線成功！已載入雲端資料');
+          } else {
+            await syncPush(true);
+            closeSyncModal();
+            showToast('連線成功！已將本機資料備份至雲端');
+          }
+        } catch (err) {
+          state.sync = prevSync;
+          setSyncStatus(isSyncConfigured() ? 'error' : 'offline', err.message);
+          showToast(err.message || '連線失敗，請檢查網址', 'error');
+        }
       }
 
       function getCurrentDayLog() {
@@ -2637,10 +3101,111 @@
           if (e.target === backupModal) closeBackupModal();
         });
 
+        // 雲端同步 Modal 與事件
+        const syncModal = document.getElementById('syncModal');
+        document.getElementById('btnSyncModal').addEventListener('click', () => {
+          renderSyncModalInputs();
+          syncModal.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseSync').addEventListener('click', closeSyncModal);
+        syncModal.addEventListener('click', (e) => {
+          if (e.target === syncModal) closeSyncModal();
+        });
+
+        document.getElementById('btnToggleTokenVis').addEventListener('click', (e) => {
+          const input = document.getElementById('inputSyncToken');
+          const isPwd = input.type === 'password';
+          input.type = isPwd ? 'text' : 'password';
+          e.target.textContent = isPwd ? '隱藏' : '顯示';
+        });
+
+        document.getElementById('btnSyncConnect').addEventListener('click', () => {
+          connectCloudSync(
+            document.getElementById('inputSyncUrl').value,
+            document.getElementById('inputSyncToken').value
+          );
+        });
+
+        document.getElementById('btnSyncNow').addEventListener('click', async () => {
+          if (syncRuntime.pendingPush) {
+            await syncPush(false);
+          } else {
+            await syncPull({ silent: false });
+          }
+        });
+
+        document.getElementById('btnSyncDisconnect').addEventListener('click', () => {
+          if (syncRuntime.timer) clearTimeout(syncRuntime.timer);
+          syncRuntime.pendingPush = false;
+          state.sync.token = '';
+          state.sync.syncedAt = 0;
+          saveSyncConfig();
+          setSyncStatus('offline');
+          renderSyncModalInputs();
+          showToast('已中斷雲端同步（本機紀錄仍保留）');
+        });
+
+        document.getElementById('btnSyncLogoutWipe').addEventListener('click', () => {
+          openConfirm(
+            '登出並清除此電腦紀錄',
+            '這會移除通行碼並清空這台裝置上的本機紀錄（雲端試算表裡的資料不會被刪除）。確定嗎？',
+            () => {
+              if (syncRuntime.timer) clearTimeout(syncRuntime.timer);
+              syncRuntime.pendingPush = false;
+              localStorage.removeItem(STORAGE_KEYS.PROFILE);
+              localStorage.removeItem(STORAGE_KEYS.LOGS);
+              localStorage.removeItem(STORAGE_KEYS.QUICK_FOODS);
+              localStorage.removeItem(STORAGE_KEYS.SYNC);
+              state.profile = { ...DEFAULT_PROFILE };
+              state.logs = {};
+              state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
+              state.sync = { url: DEFAULT_SYNC_API_URL, token: '', syncedAt: 0 };
+              setSyncStatus('offline');
+              renderAll();
+              closeSyncModal();
+              showToast('已登出並清除本機紀錄');
+            }
+          );
+        });
+
+        // 衝突解決按鈕
+        document.getElementById('btnConflictUseCloud').addEventListener('click', () => {
+          if (syncRuntime.conflictData) {
+            applyCloudData(syncRuntime.conflictData.data, syncRuntime.conflictData.updatedAt);
+            syncRuntime.pendingPush = false;
+            setSyncStatus('synced');
+            showToast('已切換為雲端最新資料');
+          }
+          closeConflictModal();
+        });
+
+        document.getElementById('btnConflictForcePush').addEventListener('click', async () => {
+          closeConflictModal();
+          await syncPush(true);
+          showToast('已以本機資料覆蓋雲端');
+        });
+
+        // 切回分頁或網路恢復時自動同步
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isSyncConfigured()) {
+            if (syncRuntime.pendingPush) {
+              syncPush(false);
+            } else if (Date.now() - syncRuntime.lastPullCheck > 15000) {
+              syncPull({ silent: true });
+            }
+          }
+        });
+        window.addEventListener('online', () => {
+          if (isSyncConfigured() && syncRuntime.pendingPush) {
+            syncPush(false);
+          }
+        });
+
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             closeConfirm();
             closeBackupModal();
+            closeSyncModal();
           }
         });
 
@@ -2702,6 +3267,12 @@
       bindEvents();
       setMobileTab('food');
       renderAll();
+      if (isSyncConfigured()) {
+        setSyncStatus('synced');
+        syncPull({ silent: true });
+      } else {
+        setSyncStatus('offline');
+      }
     })();
   </script>
 </body>
