@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+  <title>熱量與蛋白質計算器</title>
+  <style>
+    /* ==========================================
+       完全自包含 CSS（不依賴任何外部 CDN，離線與手機皆不跑版）
+       ========================================== */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-muted: #e2e8f0;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+
+      --emerald: #10b981;
+      --emerald-hover: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-text: #059669;
+
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.12);
+      --blue-text: #2563eb;
+
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.12);
+      --indigo-text: #4f46e5;
+
+      --rose: #f43f5e;
+      --rose-hover: #e11d48;
+      --rose-soft: rgba(244, 63, 94, 0.12);
+      --rose-text: #e11d48;
+
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-text: #b45309;
+
+      --orange: #f97316;
+      --orange-soft: rgba(249, 115, 22, 0.14);
+      --orange-text: #ea580c;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html.dark {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-soft: #1e293b;
+      --surface-muted: #1e293b;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+      --emerald-text: #34d399;
+      --blue-text: #60a5fa;
+      --indigo-text: #818cf8;
+      --rose-text: #fb7185;
+      --amber-text: #fbbf24;
+      --orange-text: #fb923c;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ==========================================
+       頂部導覽列
+       ========================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    html.dark .app-header {
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tool-btn-label {
+      display: none;
+    }
+
+    /* 日期控制條 */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      width: 100%;
+    }
+
+    .date-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background 0.15s;
+    }
+
+    .date-arrow:hover {
+      background: var(--surface);
+    }
+
+    .date-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .date-input {
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      padding: 4px 2px;
+      max-width: 145px;
+      outline: none;
+    }
+
+    .btn-today {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* ==========================================
+       主容器與通用卡片
+       ========================================== */
+    .main-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 14px calc(88px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .dot-emerald { background: var(--emerald); }
+    .dot-indigo { background: var(--indigo); }
+    .dot-rose { background: var(--rose); }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .badge-neutral { background: var(--surface-soft); color: var(--text-secondary); border: 1px solid var(--border); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald-text); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue-text); }
+    .badge-indigo { background: var(--indigo-soft); color: var(--indigo-text); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .badge-orange { background: var(--orange-soft); color: var(--orange-text); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose-text); }
+
+    /* ==========================================
+       1. 總覽儀表板（手機：寬敞直覺的 2 張核心卡；桌機：4 欄）
+       ========================================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .stat-num {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-unit {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stat-foot {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.25s ease, background-color 0.2s ease;
+    }
+
+    .fill-blue { background: var(--blue); }
+    .fill-amber { background: var(--amber); }
+    .fill-orange { background: var(--orange); }
+    .fill-indigo { background: var(--indigo); }
+
+    /* 手機合併的次要數據列（在手機把 TDEE 拆解與差額整合在卡片裡，避免 4 張卡太長） */
+    .mobile-kpi-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mini-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .mini-kpi .stat-num {
+      font-size: 22px;
+    }
+
+    .text-emerald { color: var(--emerald-text); }
+    .text-orange { color: var(--orange-text); }
+    .text-indigo { color: var(--indigo-text); }
+    .text-rose { color: var(--rose-text); }
+    .text-amber { color: var(--amber-text); }
+    .text-strong { color: var(--text); font-weight: 700; }
+
+    /* ==========================================
+       手機快捷動態能量條
+       ========================================== */
+    .mobile-quick-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-quick-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      text-align: left;
+      flex: 1;
+    }
+
+    .mobile-quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================
+       表單與按鈕元件
+       ========================================== */
+    .seg-control {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg-btn.active-indigo {
+      background: var(--surface);
+      color: var(--indigo-text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .input-base {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 16px; /* 16px 防止 iOS 自動縮放 */
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-base:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+
+    .input-base.focus-indigo:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .input-base.focus-rose:focus {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 3px var(--rose-soft);
+    }
+
+    .input-with-unit {
+      padding-right: 52px;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input-with-icon {
+      padding-left: 38px;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input-inline {
+      width: 64px;
+      min-height: 30px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 16px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .input-inline:focus {
+      border-color: var(--indigo);
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:hover { background: var(--emerald-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-rose-soft {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--rose-soft);
+      color: var(--rose-text);
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.1s;
+    }
+
+    .btn-rose-soft:active { transform: scale(0.95); }
+
+    .btn-danger-ghost {
+      padding: 6px 10px;
+      border-radius: 9px;
+      color: var(--rose-text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-danger-ghost:hover { background: var(--rose-soft); }
+
+    .btn-emerald-soft {
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .preset-btn.selected {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .mult-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .mult-btn {
+      min-height: 38px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .mult-btn:active { transform: scale(0.96); }
+
+    /* ==========================================
+       區塊排版網格
+       ========================================== */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .active-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .active-row .input-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .summary-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .summary-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .summary-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+
+    .summary-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .risk-note {
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================
+       快捷食物與當日清單項目
+       ========================================== */
+    .quick-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .quick-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+
+    .quick-item:hover {
+      border-color: var(--emerald);
+    }
+
+    .quick-item-main {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .quick-item-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .quick-item-meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .icon-btn.edit:hover { background: var(--blue-soft); color: var(--blue-text); }
+    .icon-btn.del:hover { background: var(--rose-soft); color: var(--rose-text); }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .log-item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .log-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .log-time {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .log-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .mult-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .log-macros {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+
+    .empty-state p { margin: 0; }
+    .empty-state .empty-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+    .empty-state .empty-sub { font-size: 12px; margin-top: 4px; }
+
+    /* ==========================================
+       手機底部固定分頁列
+       ========================================== */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    }
+
+    html.dark .bottom-nav {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .nav-btn.active {
+      color: var(--emerald-text);
+      background: var(--emerald-soft);
+      font-weight: 700;
+    }
+
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: -5px;
+      right: -10px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    /* 手機分頁隱藏控制（桌機版由 media query 覆寫為全顯示） */
+    .mobile-hidden {
+      display: none;
+    }
+
+    /* ==========================================
+       Toast 與 Modal (手機底部抽屜 / 桌機置中)
+       ========================================== */
+    .toast-container {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      max-width: 360px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.22s, transform 0.22s;
+    }
+
+    html.dark .toast {
+      background: var(--emerald-hover);
+    }
+
+    .toast.error {
+      background: var(--rose-hover);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 14px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--rose);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .btn-danger:hover { background: var(--rose-hover); }
+
+    /* ==========================================
+       RWD 斷點：平板 (>= 640px)
+       ========================================== */
+    @media (min-width: 640px) {
+      .tool-btn-label { display: inline; }
+      .brand-title { font-size: 17px; }
+      .quick-list { grid-template-columns: 1fr 1fr; }
+      .body-inputs-grid { grid-template-columns: repeat(3, 1fr); }
+      .body-inputs-grid .span-2 { grid-column: auto; }
+      .food-inputs-grid { grid-template-columns: repeat(3, 1fr); }
+      .food-inputs-grid .span-2 { grid-column: auto; }
+      .form-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .form-footer-row .btn-primary { width: auto; min-width: 140px; }
+      .mult-grid { display: flex; gap: 6px; }
+      .mult-btn { min-height: 34px; padding: 0 12px; }
+      .preset-grid { display: flex; flex-wrap: wrap; }
+      .preset-btn { min-height: 36px; padding: 6px 14px; }
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal-sheet { border-radius: 20px; border: 1px solid var(--border); padding: 22px; }
+      .modal-handle { display: none; }
+    }
+
+    /* ==========================================
+       RWD 斷點：桌機 (>= 1024px)
+       ========================================== */
+    @media (min-width: 1024px) {
+      .header-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+      }
+      .header-top { display: contents; }
+      .brand { order: 1; }
+      .date-bar { order: 2; width: auto; min-width: 280px; }
+      .header-tools { order: 3; }
+
+      .main-container {
+        padding: 22px 20px 40px;
+        gap: 20px;
+      }
+
+      /* 桌機展開為 4 欄儀表板 */
+      .dashboard-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      .mobile-kpi-split {
+        display: contents;
+      }
+      .mini-kpi {
+        padding: 16px 18px;
+        justify-content: space-between;
+      }
+      .mini-kpi .stat-num {
+        font-size: 28px;
+      }
+
+      /* 隱藏手機專屬元素，展開所有分頁面板 */
+      .bottom-nav,
+      .mobile-quick-bar,
+      .mobile-only {
+        display: none !important;
+      }
+
+      .mobile-hidden {
+        display: block;
+      }
+
+      .settings-row {
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 16px;
+      }
+
+      .goal-row {
+        display: grid;
+        grid-template-columns: 4fr 8fr;
+        gap: 18px;
+        align-items: end;
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: 7fr 5fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .log-list {
+        max-height: 560px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .toast-container {
+        left: auto;
+        right: 20px;
+        bottom: 20px;
+        align-items: flex-end;
+      }
+
+      .input-base { font-size: 14px; }
+      .input-inline { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title truncate">熱量與蛋白質計算器</h1>
+            <p class="brand-sub truncate">BMR × Apple Watch × 動態蛋白</p>
+          </div>
+        </div>
+
+        <div class="header-tools">
+          <button id="btnBackupModal" type="button" class="tool-btn" title="備份與還原">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="tool-btn-label">備份 / 還原</span>
+          </button>
+          <button id="btnThemeToggle" type="button" class="tool-btn" title="切換深色/淺色模式" aria-label="切換深色或淺色模式">
+            <svg id="iconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 日期控制列 -->
+      <div class="date-bar">
+        <button id="btnPrevDay" type="button" class="date-arrow" title="前一天" aria-label="前一天">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <div class="date-center">
+          <input id="datePicker" type="date" class="date-input tabular" aria-label="選擇日期" />
+          <button id="btnToday" type="button" class="btn-today">今天</button>
+        </div>
+        <button id="btnNextDay" type="button" class="date-arrow" title="後一天" aria-label="後一天">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="main-container">
+
+    <!-- 1. 總覽儀表板 -->
+    <section class="dashboard-grid" aria-label="今日數據總覽">
+      <!-- 卡片 1：攝取 / 目標熱量（手機第一張滿寬，進度最清晰） -->
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">今日攝取 / 目標熱量</span>
+          <button id="statEntryCountBtn" type="button" class="badge badge-neutral">
+            <span id="statEntryCount">0 筆</span>
+          </button>
+        </div>
+        <div class="stat-value-row tabular">
+          <div class="stat-main">
+            <span id="statIntakeCal" class="stat-num">0</span>
+            <span class="stat-unit">/ <strong id="statTargetCal" class="text-strong">0</strong> kcal</span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="calProgressBar" class="progress-fill fill-blue"></div>
+        </div>
+        <div class="stat-foot">
+          <span id="statTargetRemain">距目標尚餘 0 kcal</span>
+        </div>
+      </div>
+
+      <!-- 手機並排的 2 張精簡數字卡（TDEE & 實際差額）；桌機透過 display:contents 自動成為第 2、3 欄 -->
+      <div class="mobile-kpi-split">
+        <!-- TDEE -->
+        <div class="mini-kpi">
+          <div class="stat-top">
+            <span class="stat-label">總消耗 TDEE</span>
+            <span id="statTdeeBadge" class="badge badge-blue">BMR+動態</span>
+          </div>
+          <div class="stat-main tabular">
+            <span id="statTdee" class="stat-num">0</span>
+            <span class="stat-unit">kcal</span>
+          </div>
+          <div class="stat-foot tabular">
+            <span>BMR <strong id="statBmrInline" class="text-strong">0</strong></span>
+            <span>動態 <strong id="statActiveInline" class="text-rose">0</strong></span>
+          </div>
+        </div>
+
+        <!-- 實際熱量差額 -->
+        <div class="mini-kpi">
+          <div class="stat-top">
+            <span class="stat-label">實際差額</span>
+            <span id="statBalanceBadge" class="badge badge-emerald">熱量赤字</span>
+          </div>
+          <div class="stat-main tabular">
+            <span id="statBalance" class="stat-num text-emerald">0</span>
+            <span class="stat-unit">kcal</span>
+          </div>
+          <div class="stat-foot">
+            <span id="statBalanceDesc" class="truncate">低於總消耗 0 kcal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片 4：蛋白質攝取（手機滿寬不擁擠，桌機第 4 欄） -->
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">蛋白質攝取</span>
+          <div class="seg-control">
+            <button id="btnProteinAuto" type="button" class="seg-btn active-indigo">動態</button>
+            <button id="btnProteinManual" type="button" class="seg-btn">手動</button>
+          </div>
+        </div>
+        <div class="stat-value-row tabular">
+          <div class="stat-main">
+            <span id="statIntakeProtein" class="stat-num text-indigo">0</span>
+            <span class="stat-unit">/</span>
+            <span id="statProteinGoalAuto" class="stat-unit text-strong">0 g</span>
+            <span id="proteinManualWrap" class="hidden" style="display:inline-flex;align-items:center;gap:4px;">
+              <input id="inputProteinGoal" type="number" min="1" step="1" inputmode="numeric" class="input-inline tabular" aria-label="手動蛋白質目標" />
+              <span class="stat-unit">g</span>
+            </span>
+          </div>
+          <span id="statProteinPercent" class="badge badge-indigo">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="proteinProgressBar" class="progress-fill fill-indigo"></div>
+        </div>
+        <div class="stat-foot">
+          <span id="statProteinMeta">1.40 g/kg 體重 · 溫和赤字</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 手機專用快速列（僅在手機「記飲食」分頁顯示） -->
+    <section id="mobileQuickStrip" class="mobile-quick-bar">
+      <button id="btnMobileJumpSettings" type="button" class="mobile-quick-info">
+        <span class="dot dot-rose"></span>
+        <div style="min-width:0;">
+          <div class="truncate tabular" style="font-size:13px;font-weight:700;">
+            動態 <span id="mobileActiveVal" class="text-rose">0</span> kcal · 計畫 <span id="mobileAdjVal" class="text-indigo">-300</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+            <span id="mobileRiskLabel" class="text-emerald">掉肌風險：低</span> · 點此調整設定
+          </div>
+        </div>
+      </button>
+      <div class="mobile-quick-actions">
+        <button type="button" data-add-active="100" class="btn-rose-soft">+100</button>
+        <button type="button" data-add-active="300" class="btn-rose-soft">+300</button>
+      </div>
+    </section>
+
+    <!-- 2. 目標與身體設定面板（手機 Tab: settings / 桌機全展開） -->
+    <div id="tabPanelSettings" class="mobile-hidden">
+      <div class="stack">
+        <!-- 熱量目標與動態蛋白質設定 -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="dot dot-indigo"></span>
+              <h2 class="card-title">熱量目標與動態蛋白質設定</h2>
+            </div>
+            <span class="field-hint">固定熱量 (kcal) · 1.2–2.0 g/kg 體重</span>
+          </div>
+
+          <div class="stack goal-row">
+            <div>
+              <label for="inputTargetAdjustment" class="field-label">
+                <span>計畫熱量調整</span>
+                <span class="field-hint">負＝赤字，0＝維持，正＝盈餘</span>
+              </label>
+              <div class="input-wrap">
+                <input id="inputTargetAdjustment" type="number" step="50" inputmode="decimal" class="input-base input-with-unit focus-indigo tabular" />
+                <span class="input-unit">kcal</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label"><span>快速切換目標情境</span></div>
+              <div id="goalPresetContainer" class="preset-grid"></div>
+            </div>
+          </div>
+
+          <div class="summary-box">
+            <div class="summary-line">
+              <div class="summary-metrics tabular">
+                <span>計畫調整：<strong id="summaryPlannedAdj" class="text-strong">0 kcal (0%)</strong></span>
+                <span>目標攝取：<strong id="summaryTargetCal" class="text-strong">0 kcal</strong></span>
+                <span>動態蛋白：<strong id="summaryProteinFormula" class="text-indigo">1.20 g/kg 體重 → 0 g</strong></span>
+              </div>
+              <div class="summary-badges">
+                <span id="summaryTierBadge" class="badge badge-neutral">維持 / 盈餘</span>
+                <span id="summaryRiskBadge" class="badge badge-emerald">掉肌風險：低</span>
+              </div>
+            </div>
+            <p id="summaryRiskFactors" class="risk-note"></p>
+          </div>
+        </section>
+
+        <!-- Apple Watch 動態能量 & 身體數據 -->
+        <div class="stack settings-row">
+          <!-- 動態能量 -->
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <span class="dot dot-rose"></span>
+                <h2 class="card-title">動態能量 (Apple Watch)</h2>
+              </div>
+              <span class="field-hint">依日期儲存</span>
+            </div>
+            <div class="active-row">
+              <div class="input-wrap">
+                <input id="inputActiveEnergy" type="number" min="0" step="10" inputmode="numeric" placeholder="輸入活動能量"
+                  class="input-base input-with-unit focus-rose text-rose tabular" />
+                <span class="input-unit">kcal</span>
+              </div>
+              <button type="button" data-add-active="100" class="btn-rose-soft" style="min-height:44px;">+100</button>
+              <button type="button" data-add-active="300" class="btn-rose-soft" style="min-height:44px;">+300</button>
+            </div>
+            <p id="activeEnergyHint" class="hidden risk-note" style="margin-top:8px;">尚未填入今日動態能量，目前 TDEE 僅含基礎代謝率（BMR）。</p>
+          </section>
+
+          <!-- 身體數據與 BMR -->
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <span class="dot dot-emerald"></span>
+                <h2 class="card-title">身體數據與 BMR</h2>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);" class="tabular">
+                <div class="seg-control">
+                  <button id="btnSexMale" type="button" class="seg-btn active">男</button>
+                  <button id="btnSexFemale" type="button" class="seg-btn">女</button>
+                </div>
+                <span>LBM <strong id="displayLbm" class="text-strong">0</strong> kg</span>
+                <span>BMR <strong id="displayBmr" class="text-emerald">0</strong></span>
+              </div>
+            </div>
+            <div class="grid-2 body-inputs-grid">
+              <div>
+                <label for="inputHeight" class="field-label"><span>身高 (cm)</span></label>
+                <input id="inputHeight" type="number" step="0.1" inputmode="decimal" class="input-base tabular" />
+              </div>
+              <div>
+                <label for="inputWeight" class="field-label"><span>體重 (kg)</span></label>
+                <input id="inputWeight" type="number" step="0.1" min="1" inputmode="decimal" class="input-base tabular" />
+              </div>
+              <div class="span-2">
+                <label for="inputBodyFat" class="field-label">
+                  <span>體脂率 (%)</span>
+                  <span id="displayBfThreshold" class="field-hint">偏低 &lt; 15%</span>
+                </label>
+                <input id="inputBodyFat" type="number" step="0.1" min="1" max="70" inputmode="decimal" class="input-base tabular" />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 主要操作區：記飲食 + 今日清單 -->
+    <div class="workspace-grid">
+      <!-- 記飲食面板（手機 Tab: food / 桌機左欄） -->
+      <div id="tabPanelFood">
+        <div class="stack">
+          <!-- 快捷常用食物 -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">快捷計算（常用食物）</h2>
+                <p class="card-sub">點一下直接 +1 加入，點鉛筆帶入調整</p>
+              </div>
+              <div class="seg-control">
+                <button id="sortByCount" type="button" class="seg-btn active">最常用</button>
+                <button id="sortByRecent" type="button" class="seg-btn">最近</button>
+              </div>
+            </div>
+
+            <div class="input-wrap" style="margin-bottom:12px;">
+              <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input id="quickSearch" type="text" placeholder="搜尋常用食物..." class="input-base input-with-icon" style="font-weight:500;" />
+            </div>
+
+            <div id="quickFoodList" class="quick-list"></div>
+          </section>
+
+          <!-- 新增飲食紀錄表單 -->
+          <section id="foodFormCard" class="card" style="scroll-margin-top: 90px;">
+            <div class="card-header">
+              <h2 class="card-title">新增飲食紀錄</h2>
+              <span class="field-hint">有命名自動存為快捷</span>
+            </div>
+
+            <form id="foodForm" class="stack">
+              <div>
+                <label for="foodName" class="field-label">
+                  <span>食物名稱</span>
+                  <span class="field-hint">選填，留空為「未命名項目」</span>
+                </label>
+                <input id="foodName" type="text" placeholder="例如：乳清蛋白、雞胸肉..." class="input-base" style="font-weight:500;" />
+              </div>
+
+              <div class="grid-2 food-inputs-grid">
+                <div>
+                  <label for="foodCal" class="field-label"><span>熱量 (kcal) *</span></label>
+                  <input id="foodCal" type="number" min="0" step="any" required inputmode="decimal" placeholder="0" class="input-base tabular" />
+                </div>
+                <div>
+                  <label for="foodProtein" class="field-label"><span>蛋白質 (g) *</span></label>
+                  <input id="foodProtein" type="number" min="0" step="any" required inputmode="decimal" placeholder="0" class="input-base tabular" />
+                </div>
+                <div class="span-2">
+                  <label for="foodMultiplier" class="field-label"><span>份數倍率</span></label>
+                  <input id="foodMultiplier" type="number" min="0.05" step="any" value="1" inputmode="decimal" class="input-base tabular" />
+                </div>
+              </div>
+
+              <div class="stack form-footer-row">
+                <div class="mult-grid">
+                  <button type="button" data-mult="0.5" class="mult-btn">0.5x</button>
+                  <button type="button" data-mult="1" class="mult-btn">1x</button>
+                  <button type="button" data-mult="1.5" class="mult-btn">1.5x</button>
+                  <button type="button" data-mult="2" class="mult-btn">2x</button>
+                </div>
+                <button type="submit" class="btn-primary">+ 新增紀錄</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <!-- 當日飲食清單（手機 Tab: logs / 桌機右欄） -->
+      <div id="tabPanelLogs" class="mobile-hidden">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">當日飲食清單</h2>
+              <p id="logDateSubtitle" class="card-sub tabular">—</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="btnMobileAddFromLogs" type="button" class="btn-emerald-soft mobile-only">+ 去記飲食</button>
+              <button id="btnClearDay" type="button" class="btn-danger-ghost">清空當日</button>
+            </div>
+          </div>
+
+          <div id="dailyLogList" class="log-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 手機底部固定分頁列 -->
+  <nav class="bottom-nav" aria-label="手機分頁導覽">
+    <div class="bottom-nav-inner">
+      <button type="button" data-tab-btn="food" class="nav-btn active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4v16m8-8H4" />
+        </svg>
+        <span>記飲食</span>
+      </button>
+
+      <button type="button" data-tab-btn="logs" class="nav-btn">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+          </svg>
+          <span id="mobileTabLogBadge" class="nav-badge hidden tabular">0</span>
+        </span>
+        <span>今日清單</span>
+      </button>
+
+      <button type="button" data-tab-btn="settings" class="nav-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>目標與身體</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast 輕量提示 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- 通用確認 Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <h3 id="confirmTitle" class="modal-title">確認操作</h3>
+      <p id="confirmMessage" class="modal-desc">確定要執行此操作嗎？</p>
+      <div class="modal-actions">
+        <button id="btnConfirmCancel" type="button" class="btn-secondary">取消</button>
+        <button id="btnConfirmOk" type="button" class="btn-danger">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 備份 / 還原 JSON Modal -->
+  <div id="backupModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <h3 class="modal-title" style="margin:0;">資料備份與還原 (JSON)</h3>
+        <button id="btnCloseBackup" type="button" class="icon-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="modal-desc">
+        所有資料皆儲存於您的瀏覽器本機。您可以匯出 JSON 檔案作為備份，或在更換手機／電腦時匯入還原（向下相容舊版備份檔）。
+      </p>
+      <div class="modal-actions">
+        <button id="btnExportJson" type="button" class="btn-primary" style="min-height:44px;font-size:14px;">下載備份檔</button>
+        <label class="btn-secondary">
+          匯入備份檔
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 核心應用程式邏輯 -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 常數與預設資料定義
+      // ==========================================
+      const STORAGE_KEYS = {
+        PROFILE: 'calTracker_profile_v1',
+        LOGS: 'calTracker_logs_v1',
+        QUICK_FOODS: 'calTracker_quickFoods_v1',
+        THEME: 'calTracker_theme_v1',
+      };
+
+      const DEFAULT_PROFILE = {
+        sex: 'male',
+        height: 177,
+        weight: 70,
+        bodyFat: 12,
+        targetAdjustmentKcal: -300,
+        proteinMode: 'auto',
+        proteinGoal: 98,
+      };
+
+      const BODY_FAT_THRESHOLDS = {
+        male: { label: '男性', low: 15, veryLow: 10 },
+        female: { label: '女性', low: 22, veryLow: 17 },
+      };
+
+      const GOAL_PRESETS = [
+        { label: '增肌 +250', value: 250 },
+        { label: '維持 0', value: 0 },
+        { label: '溫和 -200', value: -200 },
+        { label: '標準 -300', value: -300 },
+        { label: '積極 -500', value: -500 },
+        { label: '深度 -700', value: -700 },
+      ];
+
+      const PROTEIN_BW_BASE = 1.2;
+      const PROTEIN_BW_CAP = 2.0;
+
+      const DEFAULT_QUICK_FOODS = [
+        { id: 'qf_1', name: '乳清蛋白', calories: 120, protein: 24, count: 5, lastUsed: Date.now() - 1000 },
+        { id: 'qf_2', name: '無糖豆漿', calories: 150, protein: 14, count: 4, lastUsed: Date.now() - 2000 },
+        { id: 'qf_3', name: '茶葉蛋', calories: 75, protein: 7, count: 4, lastUsed: Date.now() - 3000 },
+        { id: 'qf_4', name: '雞肉便當(半飯)', calories: 600, protein: 35, count: 3, lastUsed: Date.now() - 4000 },
+        { id: 'qf_5', name: '全脂奶粉', calories: 160, protein: 8, count: 2, lastUsed: Date.now() - 5000 },
+      ];
+
+      // ==========================================
+      // 2. 狀態管理
+      // ==========================================
+      let state = {
+        currentDate: getTodayStr(),
+        profile: { ...DEFAULT_PROFILE },
+        logs: {},
+        quickFoods: [],
+        sortBy: 'count',
+        searchQuery: '',
+        mobileTab: 'food',
+      };
+
+      let confirmCallback = null;
+
+      // ==========================================
+      // 3. 工具函式
+      // ==========================================
+      function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function shiftDate(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + days);
+        const ny = dt.getFullYear();
+        const nm = String(dt.getMonth() + 1).padStart(2, '0');
+        const nd = String(dt.getDate()).padStart(2, '0');
+        return `${ny}-${nm}-${nd}`;
+      }
+
+      function formatTime(ts) {
+        const dt = new Date(ts);
+        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function round1(num) {
+        return Math.round((Number(num) || 0) * 10) / 10;
+      }
+
+      function round2(num) {
+        return Math.round((Number(num) || 0) * 100) / 100;
+      }
+
+      function formatSigned(num, unit = '') {
+        const n = Number(num) || 0;
+        const prefix = n > 0 ? '+' : '';
+        return `${prefix}${n.toLocaleString()}${unit}`;
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = type === 'error' ? 'toast error' : 'toast';
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 250);
+        }, 2100);
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function closeBackupModal() {
+        document.getElementById('backupModal').classList.add('hidden');
+      }
+
+      function updateThemeIcons() {
+        const isDark = document.documentElement.classList.contains('dark');
+        document.getElementById('iconSun').classList.toggle('hidden', !isDark);
+        document.getElementById('iconMoon').classList.toggle('hidden', isDark);
+      }
+
+      // ==========================================
+      // 4. 手機分頁切換（桌機版由 CSS media query 全顯示）
+      // ==========================================
+      function setMobileTab(tabName) {
+        state.mobileTab = tabName;
+
+        document.getElementById('mobileQuickStrip').classList.toggle('mobile-hidden', tabName !== 'food');
+        document.getElementById('tabPanelFood').classList.toggle('mobile-hidden', tabName !== 'food');
+        document.getElementById('tabPanelLogs').classList.toggle('mobile-hidden', tabName !== 'logs');
+        document.getElementById('tabPanelSettings').classList.toggle('mobile-hidden', tabName !== 'settings');
+
+        document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-tab-btn') === tabName;
+          btn.classList.toggle('active', isSelected);
+          btn.setAttribute('aria-current', isSelected ? 'page' : 'false');
+        });
+      }
+
+      // ==========================================
+      // 5. LocalStorage 讀寫
+      // ==========================================
+      function loadData() {
+        try {
+          const savedProfile = localStorage.getItem(STORAGE_KEYS.PROFILE);
+          if (savedProfile) {
+            state.profile = { ...DEFAULT_PROFILE, ...JSON.parse(savedProfile) };
+          }
+
+          const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
+          if (savedLogs) {
+            state.logs = JSON.parse(savedLogs);
+          }
+
+          const savedQuick = localStorage.getItem(STORAGE_KEYS.QUICK_FOODS);
+          if (savedQuick) {
+            state.quickFoods = JSON.parse(savedQuick);
+          } else {
+            state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
+            saveQuickFoods();
+          }
+
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          updateThemeIcons();
+        } catch (err) {
+          console.error('讀取本機資料失敗:', err);
+          state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
+        }
+      }
+
+      function saveProfile() {
+        try { localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile)); } catch (e) {}
+      }
+
+      function saveLogs() {
+        try { localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs)); } catch (e) {}
+      }
+
+      function saveQuickFoods() {
+        try { localStorage.setItem(STORAGE_KEYS.QUICK_FOODS, JSON.stringify(state.quickFoods)); } catch (e) {}
+      }
+
+      function getCurrentDayLog() {
+        if (!state.logs[state.currentDate]) {
+          state.logs[state.currentDate] = { activeEnergy: 0, entries: [] };
+        }
+        return state.logs[state.currentDate];
+      }
+
+      // ==========================================
+      // 6. 核心計算
+      // ==========================================
+      function getDynamicProteinRule(plannedDeficitKcal) {
+        if (plannedDeficitKcal <= 0) {
+          return { multiplier: PROTEIN_BW_BASE, tierLabel: '維持 / 盈餘', tierTone: 'neutral', isCapped: false };
+        }
+        if (plannedDeficitKcal <= 300) {
+          const mult = round2(1.2 + (plannedDeficitKcal / 300) * 0.2);
+          return { multiplier: mult, tierLabel: '溫和赤字', tierTone: 'emerald', isCapped: false };
+        }
+        if (plannedDeficitKcal <= 500) {
+          const mult = round2(1.4 + ((plannedDeficitKcal - 300) / 200) * 0.2);
+          return { multiplier: mult, tierLabel: '中度赤字', tierTone: 'indigo', isCapped: false };
+        }
+        const rawMult = 1.6 + ((plannedDeficitKcal - 500) / 200) * 0.4;
+        const isCapped = rawMult >= PROTEIN_BW_CAP;
+        const mult = round2(Math.min(PROTEIN_BW_CAP, rawMult));
+        return {
+          multiplier: mult,
+          tierLabel: isCapped ? '深度赤字（上限）' : '深度赤字',
+          tierTone: 'amber',
+          isCapped,
+        };
+      }
+
+      function evaluateMuscleLossRisk({
+        sex, bodyFat, bmr, activeEnergy, targetCal,
+        plannedDeficitKcal, plannedDeficitPct,
+        proteinMode, effectiveProteinGoal, baseProteinFloor, proteinRule,
+      }) {
+        const bfCfg = BODY_FAT_THRESHOLDS[sex === 'female' ? 'female' : 'male'];
+        const isVeryLowBf = bodyFat > 0 && bodyFat < bfCfg.veryLow;
+        const isLowBf = bodyFat > 0 && bodyFat < bfCfg.low;
+        const isLowBfBelowBmr = isLowBf && activeEnergy > 0 && bmr > 0 && targetCal < bmr;
+
+        const factors = [];
+        factors.push(
+          isVeryLowBf
+            ? `${bfCfg.label}體脂 ${bodyFat}%（極低，< ${bfCfg.veryLow}%）`
+            : isLowBf
+              ? `${bfCfg.label}體脂 ${bodyFat}%（偏低，< ${bfCfg.low}%）`
+              : `${bfCfg.label}體脂 ${bodyFat}%（一般／充裕）`
+        );
+
+        if (plannedDeficitPct <= 0) {
+          factors.push('目前為維持或熱量盈餘');
+          return {
+            level: '低', tone: 'emerald', isLowBf, isVeryLowBf, isLowBfBelowBmr: false,
+            bfThresholdLow: bfCfg.low, bfThresholdVeryLow: bfCfg.veryLow, factors,
+          };
+        }
+
+        let score = 0;
+        if (isVeryLowBf) score += 2;
+        else if (isLowBf) score += 1;
+
+        if (plannedDeficitPct > 35) score += 3;
+        else if (plannedDeficitPct > 25) score += 2;
+        else if (plannedDeficitPct > 15) score += 1;
+        factors.push(`計畫赤字 ${plannedDeficitKcal} kcal (${plannedDeficitPct}% TDEE)`);
+
+        if (isLowBfBelowBmr) {
+          score += 1;
+          factors.push(`目標低於 BMR ${bmr - targetCal} kcal（建議吃過 BMR）`);
+        }
+
+        if (proteinMode === 'manual' && baseProteinFloor > 0 && effectiveProteinGoal < baseProteinFloor) {
+          score += 1;
+          factors.push(`手動蛋白低於基礎門檻 (${effectiveProteinGoal}g < ${baseProteinFloor}g)`);
+        } else {
+          factors.push(
+            proteinMode === 'auto'
+              ? `動態蛋白 ${proteinRule.multiplier.toFixed(2)} g/kg 體重`
+              : `手動蛋白 ${effectiveProteinGoal}g`
+          );
+        }
+
+        let level = '低';
+        let tone = 'emerald';
+        if (score >= 5) { level = '高'; tone = 'rose'; }
+        else if (score >= 3) { level = '偏高'; tone = 'amber'; }
+        else if (score >= 1) { level = '中'; tone = 'blue'; }
+
+        return {
+          level, tone, isLowBf, isVeryLowBf, isLowBfBelowBmr,
+          bfThresholdLow: bfCfg.low, bfThresholdVeryLow: bfCfg.veryLow, factors,
+        };
+      }
+
+      function calculateMetrics() {
+        const sex = state.profile.sex === 'female' ? 'female' : 'male';
+        const weight = Math.max(0, Number(state.profile.weight) || 0);
+        const bodyFat = Math.min(70, Math.max(0, Number(state.profile.bodyFat) || 0));
+
+        const lbm = weight * (1 - bodyFat / 100);
+        const bmr = weight > 0 ? Math.round(370 + 21.6 * lbm) : 0;
+
+        const dayLog = getCurrentDayLog();
+        const activeEnergy = Math.max(0, Math.round(Number(dayLog.activeEnergy) || 0));
+        const tdee = bmr + activeEnergy;
+
+        const plannedAdjKcal = Math.round(Number(state.profile.targetAdjustmentKcal) || 0);
+        const plannedAdjPct = tdee > 0 ? round1((plannedAdjKcal / tdee) * 100) : 0;
+
+        const targetCal = Math.max(0, tdee + plannedAdjKcal);
+        const plannedDeficitKcal = plannedAdjKcal < 0 ? Math.abs(plannedAdjKcal) : 0;
+        const plannedDeficitPct = plannedAdjPct < 0 ? round1(Math.abs(plannedAdjPct)) : 0;
+
+        const proteinRule = getDynamicProteinRule(plannedDeficitKcal);
+        const autoProteinGoal = weight > 0 ? Math.round(weight * proteinRule.multiplier) : 0;
+        const baseProteinFloor = weight > 0 ? Math.round(weight * PROTEIN_BW_BASE) : 0;
+        const proteinMode = state.profile.proteinMode === 'manual' ? 'manual' : 'auto';
+        const effectiveProteinGoal = proteinMode === 'manual'
+          ? Math.max(0, Math.round(Number(state.profile.proteinGoal) || 0))
+          : autoProteinGoal;
+
+        let intakeCal = 0;
+        let intakeProtein = 0;
+        for (const item of dayLog.entries) {
+          intakeCal += Number(item.calories) || 0;
+          intakeProtein += Number(item.protein) || 0;
+        }
+        intakeCal = Math.round(intakeCal);
+        intakeProtein = round1(intakeProtein);
+
+        const balance = tdee - intakeCal;
+        const targetRemaining = targetCal - intakeCal;
+
+        const risk = evaluateMuscleLossRisk({
+          sex, bodyFat, bmr, activeEnergy, targetCal,
+          plannedDeficitKcal, plannedDeficitPct,
+          proteinMode, effectiveProteinGoal, baseProteinFloor, proteinRule,
+        });
+
+        return {
+          sex, lbm: round1(lbm), bmr, activeEnergy, tdee,
+          plannedAdjKcal, plannedAdjPct: round1(plannedAdjPct), plannedDeficitPct,
+          targetCal, targetRemaining, intakeCal, intakeProtein, balance,
+          entryCount: dayLog.entries.length,
+          proteinMode, proteinRule, autoProteinGoal, baseProteinFloor, effectiveProteinGoal, risk,
+        };
+      }
+
+      // ==========================================
+      // 7. 畫面渲染
+      // ==========================================
+      function renderAll() {
+        renderDateHeader();
+        renderProfileInputs();
+        renderGoalControls();
+        renderDashboard();
+        renderQuickFoods();
+        renderDailyLogs();
+      }
+
+      function renderDateHeader() {
+        document.getElementById('datePicker').value = state.currentDate;
+        document.getElementById('logDateSubtitle').textContent = state.currentDate === getTodayStr()
+          ? `${state.currentDate}（今天）`
+          : state.currentDate;
+      }
+
+      function renderProfileInputs() {
+        const hEl = document.getElementById('inputHeight');
+        const wEl = document.getElementById('inputWeight');
+        const bfEl = document.getElementById('inputBodyFat');
+        const pgEl = document.getElementById('inputProteinGoal');
+        const aeEl = document.getElementById('inputActiveEnergy');
+
+        if (document.activeElement !== hEl) hEl.value = state.profile.height;
+        if (document.activeElement !== wEl) wEl.value = state.profile.weight;
+        if (document.activeElement !== bfEl) bfEl.value = state.profile.bodyFat;
+        if (document.activeElement !== pgEl) pgEl.value = state.profile.proteinGoal;
+
+        const dayLog = getCurrentDayLog();
+        if (document.activeElement !== aeEl) {
+          aeEl.value = dayLog.activeEnergy || '';
+        }
+      }
+
+      function renderGoalControls() {
+        const adjInput = document.getElementById('inputTargetAdjustment');
+        const currentVal = state.profile.targetAdjustmentKcal;
+        if (document.activeElement !== adjInput) {
+          adjInput.value = currentVal;
+        }
+
+        const container = document.getElementById('goalPresetContainer');
+        container.innerHTML = GOAL_PRESETS.map((p) => {
+          const sel = Number(currentVal) === p.value ? ' selected' : '';
+          return `<button type="button" data-goal-preset="${p.value}" class="preset-btn${sel}">${p.label}</button>`;
+        }).join('');
+      }
+
+      function renderDashboard() {
+        const m = calculateMetrics();
+
+        // 性別與身體數據
+        const isMale = m.sex === 'male';
+        document.getElementById('btnSexMale').classList.toggle('active', isMale);
+        document.getElementById('btnSexFemale').classList.toggle('active', !isMale);
+        document.getElementById('displayBfThreshold').textContent = `偏低 < ${m.risk.bfThresholdLow}%`;
+        document.getElementById('displayLbm').textContent = m.lbm;
+        document.getElementById('displayBmr').textContent = m.bmr.toLocaleString();
+        document.getElementById('activeEnergyHint').classList.toggle('hidden', m.activeEnergy > 0);
+
+        // 手機快速條
+        document.getElementById('mobileActiveVal').textContent = m.activeEnergy.toLocaleString();
+        document.getElementById('mobileAdjVal').textContent = formatSigned(m.plannedAdjKcal);
+        const mobileRiskEl = document.getElementById('mobileRiskLabel');
+        mobileRiskEl.textContent = `掉肌風險：${m.risk.level}`;
+        const riskTextMap = { emerald: 'text-emerald', blue: 'text-indigo', amber: 'text-amber', rose: 'text-rose' };
+        mobileRiskEl.className = riskTextMap[m.risk.tone] || 'text-emerald';
+
+        // 底部清單徽章
+        const tabBadge = document.getElementById('mobileTabLogBadge');
+        if (m.entryCount > 0) {
+          tabBadge.textContent = m.entryCount > 99 ? '99+' : String(m.entryCount);
+          tabBadge.classList.remove('hidden');
+        } else {
+          tabBadge.classList.add('hidden');
+        }
+
+        // TDEE
+        document.getElementById('statTdee').textContent = m.tdee.toLocaleString();
+        document.getElementById('statBmrInline').textContent = m.bmr.toLocaleString();
+        document.getElementById('statActiveInline').textContent = m.activeEnergy.toLocaleString();
+        const tdeeBadge = document.getElementById('statTdeeBadge');
+        if (m.activeEnergy === 0) {
+          tdeeBadge.textContent = '僅 BMR';
+          tdeeBadge.className = 'badge badge-amber';
+        } else {
+          tdeeBadge.textContent = 'BMR+動態';
+          tdeeBadge.className = 'badge badge-blue';
+        }
+
+        // 攝取 vs 目標
+        document.getElementById('statIntakeCal').textContent = m.intakeCal.toLocaleString();
+        document.getElementById('statTargetCal').textContent = m.targetCal.toLocaleString();
+        document.getElementById('statEntryCount').textContent = `${m.entryCount} 筆`;
+
+        const calPct = m.targetCal > 0 ? Math.min(100, Math.round((m.intakeCal / m.targetCal) * 100)) : 0;
+        const calBar = document.getElementById('calProgressBar');
+        calBar.style.width = `${calPct}%`;
+        calBar.className = m.balance < 0
+          ? 'progress-fill fill-orange'
+          : m.targetRemaining < 0
+            ? 'progress-fill fill-amber'
+            : 'progress-fill fill-blue';
+
+        const remainEl = document.getElementById('statTargetRemain');
+        if (m.targetRemaining >= 0) {
+          remainEl.textContent = `距目標尚可攝取 ${m.targetRemaining.toLocaleString()} kcal`;
+          remainEl.className = '';
+        } else if (m.balance >= 0) {
+          remainEl.textContent = `超出目標 ${Math.abs(m.targetRemaining).toLocaleString()} kcal（仍在赤字內）`;
+          remainEl.className = 'text-amber';
+        } else {
+          remainEl.textContent = `超出目標 ${Math.abs(m.targetRemaining).toLocaleString()} kcal`;
+          remainEl.className = 'text-orange';
+        }
+
+        // 實際差額
+        const balanceEl = document.getElementById('statBalance');
+        const badgeEl = document.getElementById('statBalanceBadge');
+        const descEl = document.getElementById('statBalanceDesc');
+        if (m.balance >= 0) {
+          balanceEl.textContent = m.balance.toLocaleString();
+          balanceEl.className = 'stat-num text-emerald';
+          badgeEl.textContent = '熱量赤字';
+          badgeEl.className = 'badge badge-emerald';
+          descEl.textContent = `低於總消耗 ${m.balance.toLocaleString()} kcal`;
+        } else {
+          const surplus = Math.abs(m.balance);
+          balanceEl.textContent = `+${surplus.toLocaleString()}`;
+          balanceEl.className = 'stat-num text-orange';
+          badgeEl.textContent = '熱量盈餘';
+          badgeEl.className = 'badge badge-orange';
+          descEl.textContent = `超出總消耗 ${surplus.toLocaleString()} kcal`;
+        }
+
+        // 蛋白質
+        const isAuto = m.proteinMode === 'auto';
+        document.getElementById('btnProteinAuto').className = isAuto ? 'seg-btn active-indigo' : 'seg-btn';
+        document.getElementById('btnProteinManual').className = !isAuto ? 'seg-btn active-indigo' : 'seg-btn';
+        document.getElementById('statProteinGoalAuto').classList.toggle('hidden', !isAuto);
+        document.getElementById('proteinManualWrap').classList.toggle('hidden', isAuto);
+        document.getElementById('statProteinGoalAuto').textContent = `${m.autoProteinGoal} g`;
+
+        const goalForPct = Math.max(1, m.effectiveProteinGoal);
+        const proteinPct = m.effectiveProteinGoal > 0 ? Math.round((m.intakeProtein / goalForPct) * 100) : 0;
+        document.getElementById('statIntakeProtein').textContent = m.intakeProtein;
+        document.getElementById('statProteinPercent').textContent = `${proteinPct}%`;
+        document.getElementById('proteinProgressBar').style.width = `${Math.min(100, proteinPct)}%`;
+
+        const metaEl = document.getElementById('statProteinMeta');
+        if (isAuto) {
+          if (m.balance < 0 && m.plannedDeficitPct > 0) {
+            metaEl.textContent = `今日已盈餘，能量充足，達基礎 ${m.baseProteinFloor}g 即可`;
+            metaEl.className = 'text-orange';
+          } else {
+            metaEl.textContent = `${m.proteinRule.multiplier.toFixed(2)} g/kg 體重 · ${m.proteinRule.tierLabel}`;
+            metaEl.className = m.proteinRule.isCapped ? 'text-amber' : '';
+          }
+        } else {
+          metaEl.textContent = `手動固定（動態建議 ${m.autoProteinGoal}g）`;
+          metaEl.className = '';
+        }
+
+        // 設定區摘要
+        document.getElementById('summaryPlannedAdj').textContent =
+          `${formatSigned(m.plannedAdjKcal, ' kcal')} (${formatSigned(m.plannedAdjPct, '%')})`;
+        document.getElementById('summaryTargetCal').textContent = `${m.targetCal.toLocaleString()} kcal`;
+        document.getElementById('summaryProteinFormula').textContent =
+          `${m.proteinRule.multiplier.toFixed(2)} g/kg 體重 → ${m.autoProteinGoal} g`;
+
+        const tierBadge = document.getElementById('summaryTierBadge');
+        tierBadge.textContent = m.proteinRule.tierLabel;
+        tierBadge.className = `badge badge-${m.proteinRule.tierTone}`;
+
+        const riskBadge = document.getElementById('summaryRiskBadge');
+        riskBadge.textContent = `掉肌風險：${m.risk.level}`;
+        riskBadge.className = `badge badge-${m.risk.tone}`;
+
+        document.getElementById('summaryRiskFactors').textContent =
+          `風險依據：${m.risk.factors.join(' · ')}（經驗參考等級，實際仍視肌力訓練與恢復而定）`;
+      }
+
+      function renderQuickFoods() {
+        const container = document.getElementById('quickFoodList');
+        const q = state.searchQuery.trim().toLowerCase();
+
+        let list = state.quickFoods.filter((item) => item.name.toLowerCase().includes(q));
+        if (state.sortBy === 'count') {
+          list.sort((a, b) => (b.count - a.count) || (b.lastUsed - a.lastUsed));
+        } else {
+          list.sort((a, b) => b.lastUsed - a.lastUsed);
+        }
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p class="empty-sub">找不到符合的常用食物，請從下方表單新增。</p></div>`;
+          return;
+        }
+
+        container.innerHTML = list.map((item) => `
+          <div class="quick-item">
+            <button type="button" data-quick-add="${item.id}" class="quick-item-main">
+              <div class="quick-item-name truncate">${escapeHtml(item.name)}</div>
+              <div class="quick-item-meta tabular">
+                <span>${item.calories} kcal</span>
+                <span>|</span>
+                <span class="text-indigo" style="font-weight:600;">${item.protein}g 蛋白</span>
+              </div>
+            </button>
+            <div class="item-actions">
+              <button type="button" data-quick-fill="${item.id}" class="icon-btn edit" title="帶入表單編輯" aria-label="帶入表單編輯">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <button type="button" data-quick-del="${item.id}" class="icon-btn del" title="刪除此快捷" aria-label="刪除此快捷">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderDailyLogs() {
+        const container = document.getElementById('dailyLogList');
+        const dayLog = getCurrentDayLog();
+
+        if (dayLog.entries.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <p class="empty-title">這一天還沒有飲食紀錄</p>
+              <p class="empty-sub">點常用食物或填寫表單開始記錄</p>
+            </div>`;
+          return;
+        }
+
+        const sorted = [...dayLog.entries].sort((a, b) => b.timestamp - a.timestamp);
+        container.innerHTML = sorted.map((entry) => {
+          const multBadge = entry.multiplier && entry.multiplier !== 1
+            ? `<span class="mult-tag">${entry.multiplier}x</span>`
+            : '';
+          return `
+            <div class="log-item">
+              <div class="log-item-main">
+                <div class="log-item-top">
+                  <span class="log-time tabular">${formatTime(entry.timestamp)}</span>
+                  <span class="log-name truncate">${escapeHtml(entry.name)}</span>
+                  ${multBadge}
+                </div>
+                <div class="log-macros tabular">
+                  <span class="text-strong">${entry.calories} kcal</span>
+                  <span class="text-indigo" style="font-weight:600;">${entry.protein}g 蛋白</span>
+                </div>
+              </div>
+              <button type="button" data-del-entry="${entry.id}" class="icon-btn del" title="刪除紀錄" aria-label="刪除紀錄">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 8. 業務操作
+      // ==========================================
+      function addFoodEntry(name, baseCal, baseProtein, multiplier = 1, updateQuick = true) {
+        const cleanName = (name || '').trim() || '未命名項目';
+        const mult = Math.max(0.05, Number(multiplier) || 1);
+        const totalCal = Math.round((Number(baseCal) || 0) * mult);
+        const totalProtein = round1((Number(baseProtein) || 0) * mult);
+
+        const dayLog = getCurrentDayLog();
+        dayLog.entries.push({
+          id: 'ent_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: cleanName,
+          calories: totalCal,
+          protein: totalProtein,
+          multiplier: mult,
+          timestamp: Date.now(),
+        });
+        saveLogs();
+
+        if (updateQuick && cleanName !== '未命名項目') {
+          const existing = state.quickFoods.find((q) => q.name.toLowerCase() === cleanName.toLowerCase());
+          if (existing) {
+            existing.calories = Math.round(Number(baseCal) || 0);
+            existing.protein = round1(Number(baseProtein) || 0);
+            existing.count = (existing.count || 0) + 1;
+            existing.lastUsed = Date.now();
+          } else {
+            state.quickFoods.push({
+              id: 'qf_' + Date.now(),
+              name: cleanName,
+              calories: Math.round(Number(baseCal) || 0),
+              protein: round1(Number(baseProtein) || 0),
+              count: 1,
+              lastUsed: Date.now(),
+            });
+          }
+          saveQuickFoods();
+        }
+
+        renderDashboard();
+        renderQuickFoods();
+        renderDailyLogs();
+        showToast(`已加入「${cleanName}」(+${totalCal} kcal / ${totalProtein}g)`);
+      }
+
+      // ==========================================
+      // 9. 事件監聽綁定
+      // ==========================================
+      function bindEvents() {
+        document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            setMobileTab(btn.getAttribute('data-tab-btn'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        document.getElementById('btnMobileJumpSettings').addEventListener('click', () => {
+          setMobileTab('settings');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        document.getElementById('btnMobileAddFromLogs').addEventListener('click', () => {
+          setMobileTab('food');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        document.getElementById('statEntryCountBtn').addEventListener('click', () => {
+          if (window.innerWidth < 1024) {
+            setMobileTab('logs');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light'); } catch (e) {}
+          updateThemeIcons();
+        });
+
+        document.getElementById('btnPrevDay').addEventListener('click', () => {
+          state.currentDate = shiftDate(state.currentDate, -1);
+          renderAll();
+        });
+        document.getElementById('btnNextDay').addEventListener('click', () => {
+          state.currentDate = shiftDate(state.currentDate, 1);
+          renderAll();
+        });
+        document.getElementById('btnToday').addEventListener('click', () => {
+          state.currentDate = getTodayStr();
+          renderAll();
+        });
+        document.getElementById('datePicker').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.currentDate = e.target.value;
+            renderAll();
+          }
+        });
+
+        document.getElementById('inputTargetAdjustment').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (isNaN(val)) return;
+          state.profile.targetAdjustmentKcal = val;
+          saveProfile();
+          renderGoalControls();
+          renderDashboard();
+        });
+
+        document.getElementById('goalPresetContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-goal-preset]');
+          if (!btn) return;
+          state.profile.targetAdjustmentKcal = parseFloat(btn.getAttribute('data-goal-preset'));
+          saveProfile();
+          renderGoalControls();
+          renderDashboard();
+        });
+
+        document.getElementById('btnProteinAuto').addEventListener('click', () => {
+          state.profile.proteinMode = 'auto';
+          saveProfile();
+          renderDashboard();
+        });
+        document.getElementById('btnProteinManual').addEventListener('click', () => {
+          const m = calculateMetrics();
+          state.profile.proteinMode = 'manual';
+          if (!state.profile.proteinGoal) state.profile.proteinGoal = m.autoProteinGoal || 98;
+          saveProfile();
+          renderProfileInputs();
+          renderDashboard();
+          document.getElementById('inputProteinGoal').focus();
+        });
+
+        document.getElementById('btnSexMale').addEventListener('click', () => {
+          state.profile.sex = 'male';
+          saveProfile();
+          renderDashboard();
+        });
+        document.getElementById('btnSexFemale').addEventListener('click', () => {
+          state.profile.sex = 'female';
+          saveProfile();
+          renderDashboard();
+        });
+
+        ['inputHeight', 'inputWeight', 'inputBodyFat', 'inputProteinGoal'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (isNaN(val)) return;
+            if (id === 'inputHeight') state.profile.height = val;
+            if (id === 'inputWeight') state.profile.weight = val;
+            if (id === 'inputBodyFat') state.profile.bodyFat = val;
+            if (id === 'inputProteinGoal') state.profile.proteinGoal = val;
+            saveProfile();
+            renderDashboard();
+          });
+        });
+
+        document.getElementById('inputActiveEnergy').addEventListener('input', (e) => {
+          const dayLog = getCurrentDayLog();
+          dayLog.activeEnergy = Math.max(0, parseInt(e.target.value, 10) || 0);
+          saveLogs();
+          renderDashboard();
+        });
+
+        document.querySelectorAll('[data-add-active]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const addVal = parseInt(btn.getAttribute('data-add-active'), 10);
+            const dayLog = getCurrentDayLog();
+            dayLog.activeEnergy = (Number(dayLog.activeEnergy) || 0) + addVal;
+            saveLogs();
+            document.getElementById('inputActiveEnergy').value = dayLog.activeEnergy;
+            renderDashboard();
+            showToast(`動態能量 +${addVal} kcal`);
+          });
+        });
+
+        const btnCount = document.getElementById('sortByCount');
+        const btnRecent = document.getElementById('sortByRecent');
+        btnCount.addEventListener('click', () => {
+          state.sortBy = 'count';
+          btnCount.classList.add('active');
+          btnRecent.classList.remove('active');
+          renderQuickFoods();
+        });
+        btnRecent.addEventListener('click', () => {
+          state.sortBy = 'recent';
+          btnRecent.classList.add('active');
+          btnCount.classList.remove('active');
+          renderQuickFoods();
+        });
+
+        document.getElementById('quickSearch').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderQuickFoods();
+        });
+
+        document.getElementById('quickFoodList').addEventListener('click', (e) => {
+          const addBtn = e.target.closest('[data-quick-add]');
+          if (addBtn) {
+            const item = state.quickFoods.find((q) => q.id === addBtn.getAttribute('data-quick-add'));
+            if (item) addFoodEntry(item.name, item.calories, item.protein, 1, true);
+            return;
+          }
+
+          const fillBtn = e.target.closest('[data-quick-fill]');
+          if (fillBtn) {
+            const item = state.quickFoods.find((q) => q.id === fillBtn.getAttribute('data-quick-fill'));
+            if (item) {
+              document.getElementById('foodName').value = item.name;
+              document.getElementById('foodCal').value = item.calories;
+              document.getElementById('foodProtein').value = item.protein;
+              document.getElementById('foodMultiplier').value = 1;
+              document.getElementById('foodFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+              document.getElementById('foodName').focus();
+              showToast(`已帶入「${item.name}」，可修改份數或數值`);
+            }
+            return;
+          }
+
+          const delBtn = e.target.closest('[data-quick-del]');
+          if (delBtn) {
+            const id = delBtn.getAttribute('data-quick-del');
+            const item = state.quickFoods.find((q) => q.id === id);
+            if (item) {
+              openConfirm('刪除快捷項目', `確定要從常用快捷中移除「${item.name}」嗎？`, () => {
+                state.quickFoods = state.quickFoods.filter((q) => q.id !== id);
+                saveQuickFoods();
+                renderQuickFoods();
+                showToast(`已移除快捷「${item.name}」`);
+              });
+            }
+          }
+        });
+
+        document.querySelectorAll('[data-mult]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('foodMultiplier').value = btn.getAttribute('data-mult');
+          });
+        });
+
+        document.getElementById('foodForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('foodName');
+          const calEl = document.getElementById('foodCal');
+          const protEl = document.getElementById('foodProtein');
+          const multEl = document.getElementById('foodMultiplier');
+
+          const cal = parseFloat(calEl.value);
+          const prot = parseFloat(protEl.value);
+          if (isNaN(cal) || isNaN(prot)) {
+            showToast('請輸入有效的熱量與蛋白質數值', 'error');
+            return;
+          }
+
+          addFoodEntry(nameEl.value, cal, prot, parseFloat(multEl.value) || 1, true);
+          nameEl.value = '';
+          calEl.value = '';
+          protEl.value = '';
+          multEl.value = '1';
+        });
+
+        document.getElementById('dailyLogList').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del-entry]');
+          if (!delBtn) return;
+          const id = delBtn.getAttribute('data-del-entry');
+          const dayLog = getCurrentDayLog();
+          dayLog.entries = dayLog.entries.filter((item) => item.id !== id);
+          saveLogs();
+          renderDashboard();
+          renderDailyLogs();
+          showToast('已刪除該筆紀錄');
+        });
+
+        document.getElementById('btnClearDay').addEventListener('click', () => {
+          const dayLog = getCurrentDayLog();
+          if (dayLog.entries.length === 0) {
+            showToast('當日目前沒有紀錄可清空');
+            return;
+          }
+          openConfirm('清空當日紀錄', `確定要清空 ${state.currentDate} 的所有飲食紀錄嗎？`, () => {
+            dayLog.entries = [];
+            saveLogs();
+            renderDashboard();
+            renderDailyLogs();
+            showToast('已清空當日飲食紀錄');
+          });
+        });
+
+        const confirmModal = document.getElementById('confirmModal');
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          if (typeof confirmCallback === 'function') confirmCallback();
+          closeConfirm();
+        });
+        confirmModal.addEventListener('click', (e) => {
+          if (e.target === confirmModal) closeConfirm();
+        });
+
+        const backupModal = document.getElementById('backupModal');
+        document.getElementById('btnBackupModal').addEventListener('click', () => {
+          backupModal.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseBackup').addEventListener('click', closeBackupModal);
+        backupModal.addEventListener('click', (e) => {
+          if (e.target === backupModal) closeBackupModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeConfirm();
+            closeBackupModal();
+          }
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          try {
+            const payload = {
+              version: 2,
+              exportedAt: new Date().toISOString(),
+              profile: state.profile,
+              logs: state.logs,
+              quickFoods: state.quickFoods,
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `calorie-tracker-backup-${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('已下載 JSON 備份檔');
+          } catch (err) {
+            console.error(err);
+            showToast('匯出失敗', 'error');
+          }
+        });
+
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (data.profile) state.profile = { ...DEFAULT_PROFILE, ...data.profile };
+              if (data.logs) state.logs = data.logs;
+              if (Array.isArray(data.quickFoods)) state.quickFoods = data.quickFoods;
+              saveProfile();
+              saveLogs();
+              saveQuickFoods();
+              renderAll();
+              closeBackupModal();
+              showToast('備份資料還原成功！');
+            } catch (err) {
+              console.error(err);
+              showToast('檔案格式錯誤，無法還原', 'error');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      // ==========================================
+      // 10. 初始化啟動
+      // ==========================================
+      loadData();
+      bindEvents();
+      setMobileTab('food');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
