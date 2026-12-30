@@ -1219,6 +1219,38 @@
       color: var(--text);
     }
 
+    /* 偷看抓包彩蛋樣式 */
+    .egg-sheet {
+      text-align: center;
+    }
+
+    .egg-emoji {
+      font-size: 54px;
+      line-height: 1;
+      margin: 4px 0 12px;
+      display: inline-block;
+      animation: sheepPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes sheepPop {
+      0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+      70% { transform: scale(1.12) rotate(6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .egg-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber-text);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
     /* ==========================================
        RWD 斷點：平板 (>= 640px)
        ========================================== */
@@ -1849,6 +1881,22 @@
     </div>
   </div>
 
+  <!-- 抓包偷看彩蛋 Modal -->
+  <div id="peekEggModal" class="modal-backdrop hidden">
+    <div class="modal-sheet egg-sheet">
+      <div class="modal-handle"></div>
+      <div class="egg-emoji" aria-hidden="true">🐑</div>
+      <div>
+        <span class="egg-count-pill">👀 偷看警報</span>
+      </div>
+      <h3 id="peekEggTitle" class="modal-title" style="font-size:19px;">抓到羊了！這是第 1 次偷看 ~</h3>
+      <p class="modal-desc" style="margin-bottom:20px;">
+        已被系統默默記上一筆（目前為唯讀預覽，安心逛不會改到對方資料喔）
+      </p>
+      <button id="btnClosePeekEgg" type="button" class="btn-primary" style="min-height:44px;font-size:14px;">被你發現了 🐑</button>
+    </div>
+  </div>
+
   <!-- 核心應用程式邏輯 -->
   <script>
     (function () {
@@ -1918,6 +1966,9 @@
           url: DEFAULT_SYNC_API_URL,
           token: '',
           syncedAt: 0,
+          role: 'owner',
+          peekCount: 0,
+          lastPeekAt: 0,
         },
       };
 
@@ -2017,6 +2068,16 @@
         syncRuntime.conflictData = null;
       }
 
+      function openPeekEgg(count) {
+        const n = Math.max(1, Number(count) || 1);
+        document.getElementById('peekEggTitle').textContent = `抓到羊了！這是第 ${n} 次偷看 ~`;
+        document.getElementById('peekEggModal').classList.remove('hidden');
+      }
+
+      function closePeekEgg() {
+        document.getElementById('peekEggModal').classList.add('hidden');
+      }
+
       function formatDateTime(ts) {
         if (!ts) return '尚未同步';
         const dt = new Date(ts);
@@ -2082,6 +2143,9 @@
               url: parsed.url || DEFAULT_SYNC_API_URL,
               token: parsed.token || '',
               syncedAt: Number(parsed.syncedAt) || 0,
+              role: parsed.role === 'peek' ? 'peek' : 'owner',
+              peekCount: Number(parsed.peekCount) || 0,
+              lastPeekAt: Number(parsed.lastPeekAt) || 0,
             };
           } else {
             state.sync.url = DEFAULT_SYNC_API_URL;
@@ -2153,6 +2217,8 @@
           return;
         }
 
+        const isPeekMode = state.sync.role === 'peek';
+
         if (status === 'syncing') {
           btnText.textContent = '同步中...';
           statusText.textContent = customMsg || '正在與雲端同步...';
@@ -2162,11 +2228,19 @@
         } else if (status === 'error') {
           btnText.textContent = '同步異常';
           statusText.textContent = customMsg || '同步失敗，請檢查網路或通行碼';
+        } else if (isPeekMode) {
+          btnText.textContent = '偷看中 🐑';
+          statusText.textContent = `偷看模式（唯讀）· 已累計 ${state.sync.peekCount || 1} 次`;
         } else {
           btnText.textContent = '已同步';
           statusText.textContent = '雲端同步已連線';
         }
-        lastTimeText.textContent = `最後同步：${formatDateTime(state.sync.syncedAt)}`;
+
+        if (!isPeekMode && state.sync.peekCount > 0) {
+          lastTimeText.textContent = `最後同步：${formatDateTime(state.sync.syncedAt)} · 🐑 被偷看 ${state.sync.peekCount} 次`;
+        } else {
+          lastTimeText.textContent = `最後同步：${formatDateTime(state.sync.syncedAt)}`;
+        }
       }
 
       function renderSyncModalInputs() {
@@ -2231,7 +2305,7 @@
       }
 
       function scheduleCloudPush() {
-        if (!isSyncConfigured()) return;
+        if (!isSyncConfigured() || state.sync.role === 'peek') return;
         syncRuntime.pendingPush = true;
         setSyncStatus('pending');
         if (syncRuntime.timer) clearTimeout(syncRuntime.timer);
@@ -2240,7 +2314,7 @@
         }, 1500);
       }
 
-      async function syncPull({ silent = false } = {}) {
+      async function syncPull({ silent = false, triggerType = 'auto' } = {}) {
         if (!isSyncConfigured() || syncRuntime.inFlight) return;
         syncRuntime.inFlight = true;
         syncRuntime.lastPullCheck = Date.now();
@@ -2250,6 +2324,7 @@
           const res = await callSyncApi({
             action: 'pull',
             token: state.sync.token,
+            triggerType,
           });
 
           if (!res.ok) {
@@ -2258,17 +2333,26 @@
             return;
           }
 
+          state.sync.role = res.role === 'peek' ? 'peek' : 'owner';
+          if (typeof res.peekCount === 'number') state.sync.peekCount = res.peekCount;
+          if (typeof res.lastPeekAt === 'number') state.sync.lastPeekAt = res.lastPeekAt;
+          saveSyncConfig();
+
           if (res.hasData && res.updatedAt > (state.sync.syncedAt || 0)) {
             applyCloudData(res.data, res.updatedAt);
             setSyncStatus('synced');
-            showToast('已從雲端同步最新資料');
-          } else if (!res.hasData) {
+            if (!res.showPeekEgg) showToast('已從雲端同步最新資料');
+          } else if (!res.hasData && state.sync.role !== 'peek') {
             syncRuntime.inFlight = false;
             await syncPush(true);
             return;
           } else {
             setSyncStatus('synced');
-            if (!silent) showToast('目前已是最新資料');
+            if (!silent && !res.showPeekEgg) showToast('目前已是最新資料');
+          }
+
+          if (res.showPeekEgg) {
+            openPeekEgg(res.peekCount);
           }
         } catch (err) {
           console.error('syncPull error:', err);
@@ -2280,7 +2364,7 @@
       }
 
       async function syncPush(force = false) {
-        if (!isSyncConfigured()) return;
+        if (!isSyncConfigured() || state.sync.role === 'peek') return;
         if (syncRuntime.inFlight) {
           syncRuntime.pendingPush = true;
           return;
@@ -2301,6 +2385,14 @@
               quickFoods: state.quickFoods,
             },
           });
+
+          if (res.readOnly) {
+            state.sync.role = 'peek';
+            saveSyncConfig();
+            setSyncStatus('synced');
+            showToast(res.error || '偷看模式僅供瀏覽 🐑');
+            return;
+          }
 
           if (res.conflict) {
             syncRuntime.conflictData = { updatedAt: res.updatedAt, data: res.data };
@@ -2348,11 +2440,11 @@
         const prevSync = { ...state.sync };
         state.sync.url = cleanUrl;
         state.sync.token = cleanToken;
-        state.sync.syncedAt = 0; // 新連線一律優先拉取雲端，避免空本機蓋掉雲端
+        state.sync.syncedAt = 0;
 
         setSyncStatus('syncing', '正在驗證通行碼並連線...');
         try {
-          const res = await callSyncApi({ action: 'pull', token: cleanToken });
+          const res = await callSyncApi({ action: 'pull', token: cleanToken, triggerType: 'connect' });
           if (!res.ok) {
             state.sync = prevSync;
             setSyncStatus(isSyncConfigured() ? 'synced' : 'offline');
@@ -2360,12 +2452,24 @@
             return;
           }
 
+          state.sync.role = res.role === 'peek' ? 'peek' : 'owner';
+          state.sync.peekCount = Number(res.peekCount) || 0;
+          state.sync.lastPeekAt = Number(res.lastPeekAt) || 0;
           saveSyncConfig();
+
           if (res.hasData) {
             applyCloudData(res.data, res.updatedAt);
             setSyncStatus('synced');
             closeSyncModal();
-            showToast('連線成功！已載入雲端資料');
+            if (res.showPeekEgg) {
+              openPeekEgg(res.peekCount);
+            } else {
+              showToast('連線成功！已載入雲端資料');
+            }
+          } else if (state.sync.role === 'peek') {
+            setSyncStatus('synced');
+            closeSyncModal();
+            openPeekEgg(res.peekCount);
           } else {
             await syncPush(true);
             closeSyncModal();
@@ -3139,6 +3243,9 @@
           syncRuntime.pendingPush = false;
           state.sync.token = '';
           state.sync.syncedAt = 0;
+          state.sync.role = 'owner';
+          state.sync.peekCount = 0;
+          state.sync.lastPeekAt = 0;
           saveSyncConfig();
           setSyncStatus('offline');
           renderSyncModalInputs();
@@ -3159,13 +3266,20 @@
               state.profile = { ...DEFAULT_PROFILE };
               state.logs = {};
               state.quickFoods = JSON.parse(JSON.stringify(DEFAULT_QUICK_FOODS));
-              state.sync = { url: DEFAULT_SYNC_API_URL, token: '', syncedAt: 0 };
+              state.sync = { url: DEFAULT_SYNC_API_URL, token: '', syncedAt: 0, role: 'owner', peekCount: 0, lastPeekAt: 0 };
               setSyncStatus('offline');
               renderAll();
               closeSyncModal();
               showToast('已登出並清除本機紀錄');
             }
           );
+        });
+
+        // 抓包彩蛋 Modal 關閉
+        const peekEggModal = document.getElementById('peekEggModal');
+        document.getElementById('btnClosePeekEgg').addEventListener('click', closePeekEgg);
+        peekEggModal.addEventListener('click', (e) => {
+          if (e.target === peekEggModal) closePeekEgg();
         });
 
         // 衝突解決按鈕
@@ -3206,6 +3320,7 @@
             closeConfirm();
             closeBackupModal();
             closeSyncModal();
+            closePeekEgg();
           }
         });
 
